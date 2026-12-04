@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SNV Biology 2nd Year Average Calculator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:28px 14px 44px;background:#f7f8fa;color:#20242b;font-family:system-ui,Arial,sans-serif}
+main{max-width:720px;margin:auto}
+header{position:relative;padding-top:42px}
+.credit{position:absolute;top:0;right:0;background:#e4f2eb;color:#205640;border:1px solid #cfe5d8;border-radius:999px;padding:7px 13px;font-size:.82rem;font-weight:700}
+h1{font-size:clamp(1.5rem,4vw,2.1rem);letter-spacing:-.03em;margin:0 0 8px}
+header p{color:#68717d;margin:0 0 22px}
+.module{background:white;border:1px solid #e5e8ed;border-radius:13px;padding:16px;margin:11px 0}
+.top,.result{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top{margin-bottom:13px}
+h2{font-size:1rem;margin:0}
+.kind,label{color:#68717d;font-size:.82rem}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.single{grid-template-columns:1fr}
+input{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #d9dee5;border-radius:8px;font:inherit;outline:none}
+input:focus{border-color:#286b55;box-shadow:0 0 0 3px #286b551a}
+input.invalid{border-color:#b33b3b}
+.result{border-top:1px solid #e5e8ed;margin-top:13px;padding-top:11px;color:#68717d;font-size:.84rem}
+.result strong{color:#20242b;font-size:1rem;font-variant-numeric:tabular-nums}
+.total{margin-top:17px;padding:20px;border-radius:13px;background:#eaf4ef;border:1px solid #d7e9df}
+.total-label{color:#426453;font-size:.9rem}
+output{display:block;color:#205640;font-size:2.6rem;font-weight:750;letter-spacing:-.04em;margin-top:3px}
+.note,.foot{font-size:.8rem;color:#557363;margin-top:5px}
+.foot{color:#68717d;line-height:1.6}
+@media(max-width:480px){
+ body{padding:22px 11px}
+ .module{padding:14px}
+ .top{align-items:flex-start;flex-direction:column;gap:3px}
+ header{padding-top:0}
+ .credit{position:static;display:inline-block;margin-bottom:12px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="credit">Created by Khalil Abbaoui</div>
+<h1>SNV Biology 2nd Year Average Calculator</h1>
+<p>Enter your grades out of 20. Your averages update automatically.</p>
+</header>
+<div id="modules"></div>
+<section class="total" aria-live="polite">
+<div class="total-label">Semester average</div>
+<output id="average">— / 20</output>
+<div class="note" id="status">Complete all required grade fields to see your average.</div>
+</section>
+<p class="foot">All marks must be between 0 and 20. Combined modules use 60% exam + 40% TD/TP. Coefficients are applied only when calculating the semester average.</p>
+</main>
+<script>
+const data=[
+["Biophysics","Exam + TD",3,"TD",true],
+["Biochemistry","Exam + TD",3,"TD",true],
+["Genetics","Exam + TD",3,"TD",true],
+["Zoology","Exam + TP",3,"TP",true],
+["EDD","Exam only",2,"",false],
+["TCE","Exam only",2,"",false],
+["Ethics","Exam only",1,"",false]
+];
+const host=document.querySelector("#modules");
+host.innerHTML=data.map(([name,type,coef,cont,combined])=>`
+<article class="module" data-coef="${coef}" data-combined="${combined}">
+<div class="top"><h2>${name}</h2><span class="kind">${type} · Coefficient ${coef}</span></div>
+<div class="fields ${combined?"":"single"}">
+<label>Exam ( /20 )<input type="number" min="0" max="20" step="0.01" inputmode="decimal" aria-label="${name} exam"></label>
+${combined?`<label>${cont} ( /20 )<input type="number" min="0" max="20" step="0.01" inputmode="decimal" aria-label="${name} ${cont}"></label>`:""}
+</div>
+<div class="result"><span>Module average</span><strong>—</strong></div>
+</article>`).join("");
+function fmt(n){return n.toFixed(2).replace(/\.?0+$/,"")}
+function update(){
+ let sum=0,complete=true,invalid=false;
+ document.querySelectorAll(".module").forEach(card=>{
+  const fields=[...card.querySelectorAll("input")];
+  const vals=fields.map(x=>x.value.trim()===""?null:Number(x.value));
+  fields.forEach((x,i)=>{
+   const bad=vals[i]!==null&&(!Number.isFinite(vals[i])||vals[i]<0||vals[i]>20);
+   x.classList.toggle("invalid",bad);
+   if(bad)invalid=true;
+  });
+  const out=card.querySelector("strong");
+  if(vals.some(v=>v===null)||vals.some(v=>v!==null&&(!Number.isFinite(v)||v<0||v>20))){
+   out.textContent="—";complete=false;return;
+  }
+  const avg=card.dataset.combined==="true"?vals[0]*.6+vals[1]*.4:vals[0];
+  const weighted=avg*Number(card.dataset.coef);
+  sum+=weighted;
+  out.textContent=fmt(avg);
+ });
+ const output=document.querySelector("#average");
+ const status=document.querySelector("#status");
+ if(invalid){output.textContent="— / 20";status.textContent="Please enter grades between 0 and 20."}
+ else if(!complete){output.textContent="— / 20";status.textContent="Complete all required grade fields to see your average."}
+ else{output.textContent=fmt(sum/17)+" / 20";status.textContent="All 7 modules calculated · Total coefficient: 17"}
+}
+document.querySelectorAll("input").forEach(x=>x.addEventListener("input",update));
+update();
+</script>
+</body>
+</html>
